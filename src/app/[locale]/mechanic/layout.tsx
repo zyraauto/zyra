@@ -21,9 +21,25 @@ export default async function MechanicLayout({
     .from("profiles")
     .select("role")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
 
-  if (!["mechanic", "super_admin"].includes(profile?.role ?? "")) {
+  const isSuperAdmin = profile?.role === "super_admin";
+
+  // Un técnico real tiene profiles.role = 'workshop' y su puesto vive en workshop_staff.
+  // La política "staff ve su fila" deja que cada quien lea la suya.
+  let isTechnician = false;
+  if (!isSuperAdmin) {
+    const { data: staffRows } = await supabase
+      .from("workshop_staff")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("role", "technician")
+      .eq("is_active", true)
+      .limit(1);
+    isTechnician = (staffRows?.length ?? 0) > 0;
+  }
+
+  if (!isSuperAdmin && !isTechnician) {
     redirect(`/${locale}/login?error=unauthorized`);
   }
 
