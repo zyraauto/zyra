@@ -253,9 +253,13 @@ export default function ZyraLogin() {
     return () => clearInterval(id);
   }, [lockedUntil]);
 
-  // Si /auth/callback falló (enlace vencido o inválido), explica por qué.
+    // Explica por qué llegó aquí: permiso insuficiente o fallo de /auth/callback.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('error')) {
+    const code = new URLSearchParams(window.location.search).get('error');
+    if (!code) return;
+    if (code === 'unauthorized') {
+      setError('Tu cuenta no tiene permiso para entrar a esa sección. Inicia sesión con otra cuenta.');
+    } else {
       setError('El enlace es inválido o ya venció. Intenta de nuevo.');
     }
   }, []);
